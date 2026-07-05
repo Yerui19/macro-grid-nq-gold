@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Macro Grid — NQ / Gold</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0B0D10;
+    --panel: #12151A;
+    --panel-2: #161A21;
+    --border: #232830;
+    --bull: #26D07C;
+    --bull-dim: rgba(38,208,124,0.12);
+    --bear: #FF4D4D;
+    --bear-dim: rgba(255,77,77,0.12);
+    --amber: #E8A33D;
+    --amber-dim: rgba(232,163,61,0.12);
+    --gold: #D4AF6A;
+    --blue: #4FA3F7;
+    --text: #E6E9EE;
+    --muted: #7C8798;
+    --muted-2: #4C5563;
+    --mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+    --disp: 'Space Grotesk', -apple-system, sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{background:var(--bg);color:var(--text);font-family:var(--mono);}
+  body{padding:0 0 60px;-webkit-font-smoothing:antialiased;}
+
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px;}
+
+  /* HEADER */
+  header{
+    border-bottom:1px solid var(--border);
+    padding:28px 0 20px;
+    background:linear-gradient(180deg, rgba(38,208,124,0.04), transparent);
+  }
+  .tag{
+    font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--bull);
+    text-transform:uppercase;display:flex;align-items:center;gap:8px;margin-bottom:10px;
+  }
+  .tag::before{content:'';width:6px;height:6px;background:var(--bull);border-radius:50%;box-shadow:0 0 8px var(--bull);}
+  h1{
+    font-family:var(--disp);font-size:30px;font-weight:700;letter-spacing:-0.01em;
+    color:var(--text);
+  }
+  h1 span{color:var(--muted-2);}
+  .sub{color:var(--muted);font-size:13px;margin-top:8px;max-width:640px;line-height:1.6;}
+
+  /* NAV TABS */
+  nav{
+    display:flex;gap:2px;border-bottom:1px solid var(--border);
+    overflow-x:auto;scrollbar-width:none;
+  }
+  nav::-webkit-scrollbar{display:none;}
+  nav button{
+    background:transparent;border:none;color:var(--muted);
+    font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;
+    padding:14px 16px;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;
+    transition:color .15s, border-color .15s;
+  }
+  nav button:hover{color:var(--text);}
+  nav button.active{color:var(--bull);border-bottom-color:var(--bull);}
+
+  section.panel{display:none;padding-top:28px;}
+  section.panel.active{display:block;animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+  h2.section-title{
+    font-family:var(--disp);font-size:18px;font-weight:600;color:var(--text);
+    margin-bottom:4px;
+  }
+  p.section-desc{color:var(--muted);font-size:12.5px;line-height:1.6;margin-bottom:20px;max-width:680px;}
+
+  /* CARDS GRID (overview) */
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-bottom:8px;}
+  .card{
+    background:var(--panel);border:1px solid var(--border);border-radius:6px;
+    padding:16px;position:relative;overflow:hidden;
+  }
+  .card::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--bar-color, var(--muted-2));}
+  .card.bull::before{background:var(--bull);}
+  .card.bear::before{background:var(--bear);}
+  .card.watch::before{background:var(--amber);}
+  .card-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;}
+  .card-name{font-family:var(--disp);font-size:13px;font-weight:600;color:var(--text);}
+  .card-badge{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;padding:2px 6px;border-radius:3px;}
+  .badge-bull{background:var(--bull-dim);color:var(--bull);}
+  .badge-bear{background:var(--bear-dim);color:var(--bear);}
+  .badge-watch{background:var(--amber-dim);color:var(--amber);}
+  .card-desc{font-size:11.5px;color:var(--muted);line-height:1.55;margin-bottom:10px;}
+  .card-level{
+    font-family:var(--mono);font-size:11px;color:var(--gold);
+    border-top:1px dashed var(--border);padding-top:8px;margin-top:auto;
+  }
+  .card-level b{color:var(--text);font-weight:600;}
+
+  /* MATRIX TABLE */
+  .matrix-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:6px;}
+  table{width:100%;border-collapse:collapse;font-size:11.5px;min-width:760px;}
+  thead th{
+    background:var(--panel-2);color:var(--muted);font-family:var(--mono);
+    font-size:10px;letter-spacing:.08em;text-transform:uppercase;text-align:left;
+    padding:10px 14px;border-bottom:1px solid var(--border);position:sticky;top:0;
+  }
+  tbody td{padding:12px 14px;border-bottom:1px solid var(--border);vertical-align:top;line-height:1.55;color:var(--text);}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover{background:rgba(255,255,255,0.015);}
+  .drv{font-family:var(--disp);font-weight:600;color:var(--text);font-size:12.5px;white-space:nowrap;}
+  .mech{color:var(--muted);}
+  .mech b{color:var(--text);font-weight:600;}
+  .arrow-up{color:var(--bull);}
+  .arrow-down{color:var(--bear);}
+  .lvl{color:var(--gold);white-space:nowrap;font-size:11px;}
+  .speed{font-size:10px;letter-spacing:.05em;text-transform:uppercase;padding:2px 6px;border-radius:3px;white-space:nowrap;}
+  .speed-fast{background:var(--bear-dim);color:var(--bear);}
+  .speed-slow{background:var(--blue-dim,rgba(79,163,247,0.12));color:var(--blue);}
+
+  /* SCENARIO CARDS */
+  .scenarios{display:grid;grid-template-columns:1fr;gap:14px;}
+  .scenario{
+    background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:18px 20px;
+  }
+  .scenario-head{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;}
+  .scenario-name{font-family:var(--disp);font-size:15px;font-weight:600;color:var(--text);}
+  .scenario-tag{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--border);padding:2px 8px;border-radius:20px;}
+  .scenario-desc{font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:14px;}
+  .reaction-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
+  .reaction{
+    display:flex;align-items:center;gap:6px;background:var(--panel-2);
+    border:1px solid var(--border);border-radius:4px;padding:6px 10px;font-size:11px;
+  }
+  .reaction .label{color:var(--muted);}
+  .reaction .val{font-weight:600;}
+  .val-up{color:var(--bull);}
+  .val-down{color:var(--bear);}
+  .val-flat{color:var(--amber);}
+  .scenario-note{
+    font-size:11.5px;color:var(--muted);border-top:1px dashed var(--border);padding-top:10px;line-height:1.6;
+  }
+  .scenario-note b{color:var(--gold);}
+
+  /* CORRELATION SECTION */
+  .corr-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media(max-width:700px){.corr-cols{grid-template-columns:1fr;}}
+  .corr-block{background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:18px;}
+  .corr-block h3{font-family:var(--disp);font-size:13.5px;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;}
+  .dot-bull{background:var(--bull);}
+  .dot-bear{background:var(--bear);}
+  .corr-block ul{list-style:none;padding:0;}
+  .corr-block li{
+    font-size:11.5px;color:var(--muted);line-height:1.65;padding:8px 0;border-bottom:1px solid var(--border);
+  }
+  .corr-block li:last-child{border-bottom:none;}
+  .corr-block li b{color:var(--text);}
+
+  .callout{
+    background:var(--amber-dim);border:1px solid rgba(232,163,61,0.3);border-radius:6px;
+    padding:16px 18px;font-size:12px;color:var(--text);line-height:1.65;margin-top:20px;
+  }
+  .callout b{color:var(--amber);}
+
+  /* CHECKLIST */
+  .checklist{display:flex;flex-direction:column;gap:0;border:1px solid var(--border);border-radius:6px;overflow:hidden;}
+  .check-item{
+    display:flex;gap:14px;padding:14px 18px;border-bottom:1px solid var(--border);align-items:flex-start;
+    background:var(--panel);
+  }
+  .check-item:last-child{border-bottom:none;}
+  .check-num{font-family:var(--disp);font-size:11px;color:var(--muted-2);min-width:22px;font-weight:600;}
+  .check-body b{display:block;font-size:12.5px;color:var(--text);margin-bottom:3px;font-family:var(--disp);}
+  .check-body span{font-size:11.5px;color:var(--muted);line-height:1.6;}
+
+  /* TRADINGVIEW WIDGETS */
+  .tv-block{background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:14px;margin-bottom:16px;}
+  .tv-block-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+  .tv-block-head h3{font-family:var(--disp);font-size:13px;color:var(--text);font-weight:600;}
+  .tv-block-head span{font-size:10px;color:var(--muted-2);letter-spacing:.05em;text-transform:uppercase;}
+  .tv-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+  @media(max-width:800px){.tv-grid-3{grid-template-columns:1fr;}}
+
+  footer{
+    margin-top:36px;padding-top:16px;border-top:1px solid var(--border);
+    font-size:10.5px;color:var(--muted-2);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="tag">Référence macro — mise à jour manuelle</div>
+    <h1>MACRO GRID <span>/</span> NQ &amp; GOLD</h1>
+    <p class="sub">Grille de lecture des interactions macro qui pèsent sur le Nasdaq (NQ/MNQ) et l'Or (GC/MGC). Outil de contexte pour la phase 1 de la cascade (Weekly VP → biais macro) — ne remplace jamais la confirmation orderflow (ATAS) avant exécution.</p>
+  </header>
+
+  <nav id="tabs">
+    <button class="active" data-tab="overview">Vue d'ensemble</button>
+    <button data-tab="matrix">Matrice d'interactions</button>
+    <button data-tab="scenarios">Régimes combinés</button>
+    <button data-tab="corr">Corrélation NQ / Gold</button>
+    <button data-tab="checklist">Checklist pré-session</button>
+    <button data-tab="charts">Charts live</button>
+  </nav>
+
+  <!-- TAB 1 : OVERVIEW -->
+  <section class="panel active" id="overview">
+    <h2 class="section-title">Les variables qui comptent</h2>
+    <p class="section-desc">Chaque carte = une variable macro à garder sur ton radar avant la session. La bande de couleur indique son biais structurel actuel, pas un signal d'entrée.</p>
+
+    <div class="cards">
+      <div class="card watch">
+        <div class="card-head"><span class="card-name">Fed Funds Rate / Discours Fed</span><span class="card-badge badge-watch">Pivot hawkish</span></div>
+        <div class="card-desc">Le driver racine. Le ton des officiels de la Fed (Warsh désormais) fixe l'anticipation de tout le reste : yields, DXY, VIX. Un discours hawkish comprime les multiples tech (NQ) et pèse sur l'Or (coût d'opportunité).</div>
+        <div class="card-level">Risque : <b>hausse de taux</b> remplace l'anticipation de baisse — régime inversé vs H1 2026.</div>
+      </div>
+
+      <div class="card watch">
+        <div class="card-head"><span class="card-name">US10Y Yield (nominal)</span><span class="card-badge badge-watch">Seuil clé</span></div>
+        <div class="card-desc">Le taux sans risque de référence. Une hausse comprime la valeur actualisée des cash-flows futurs — les mega caps tech (poids lourd du NQ) sont les plus sensibles (duration longue).</div>
+        <div class="card-level">Seuil de rotation NQ : <b>4.50%</b> — au-dessus, pression vendeuse structurelle sur NQ.</div>
+      </div>
+
+      <div class="card bear">
+        <div class="card-head"><span class="card-name">Real Yields (10Y TIPS)</span><span class="card-badge badge-bear">Driver n°1 Gold</span></div>
+        <div class="card-desc">Le vrai moteur de l'Or, pas le nominal. L'Or ne rapporte rien : quand le rendement réel monte, détenir de l'Or coûte plus cher en opportunité. Corrélation historiquement forte et inverse.</div>
+        <div class="card-level">Regarder le réel, <b>pas seulement le nominal</b> — un 10Y qui monte avec une inflation qui monte autant peut laisser le réel stable → Or neutre.</div>
+      </div>
+
+      <div class="card watch">
+        <div class="card-head"><span class="card-name">DXY (Dollar Index)</span><span class="card-badge badge-watch">Double lecture</span></div>
+        <div class="card-desc">Inverse quasi mécanique avec l'Or (libellé USD). Sur NQ, la lecture est plus ambiguë : un DXY fort pénalise les multinationales US (revenus internationaux) mais peut accompagner un flux "safe haven" vers les actions US en risk-off modéré.</div>
+        <div class="card-level">Surveiller la <b>vitesse</b> du mouvement DXY plus que le niveau — un squeeze rapide du dollar est plus disruptif qu'un DXY fort mais stable.</div>
+      </div>
+
+      <div class="card bear">
+        <div class="card-head"><span class="card-name">VIX</span><span class="card-badge badge-bear">Inverse NQ</span></div>
+        <div class="card-desc">Baromètre de l'appétit au risque. Corrélation négative forte et immédiate avec NQ. Avec l'Or, la relation est <b>conditionnelle</b> : safe haven si le stress vient d'un choc de croissance/géopolitique, mais l'Or peut aussi chuter avec tout le reste lors d'un crash de liquidité (ventes forcées, marge calls).</div>
+        <div class="card-level">VIX &gt; 20 : prudence sur la taille. VIX &gt; 30 : régime de crise, corrélations classiques cassées.</div>
+      </div>
+
+      <div class="card watch">
+        <div class="card-head"><span class="card-name">CPI / PCE (inflation)</span><span class="card-badge badge-watch">Catalyseur Fed</span></div>
+        <div class="card-desc">N'agit pas directement sur NQ/Gold — agit via la réaction attendue de la Fed. Une surprise haussière alimente le narratif hawkish (mauvais pour NQ, mixte pour Gold selon l'effet sur le réel).</div>
+        <div class="card-level">Toujours lire la surprise <b>vs consensus</b>, pas la valeur absolue.</div>
+      </div>
+
+      <div class="card bear">
+        <div class="card-head"><span class="card-name">Spreads de crédit (HY)</span><span class="card-badge badge-bear">Signal de stress</span></div>
+        <div class="card-desc">Un écartement des spreads high yield précède souvent les vraies phases de risk-off sur NQ — plus fiable que le VIX seul pour distinguer une correction technique d'un vrai stress systémique.</div>
+        <div class="card-level">Écartement rapide = réduire l'exposition, indépendamment du setup technique.</div>
+      </div>
+
+      <div class="card watch">
+        <div class="card-head"><span class="card-name">Pétrole (WTI)</span><span class="card-badge badge-watch">Proxy géopolitique</span></div>
+        <div class="card-desc">Sensible au risque géopolitique (cessez-le-feu Iran fragile). Un pic de pétrole réinjecte une prime d'inflation qui peut raviver le narratif hawkish et créer un gap risk pendant la session Asia.</div>
+        <div class="card-level">Surveiller le gap overnight sur session Asia en cas de nouvelle escalade.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2 : MATRIX -->
+  <section class="panel" id="matrix">
+    <h2 class="section-title">Matrice d'interactions</h2>
+    <p class="section-desc">Lecture ligne par ligne : mécanisme de transmission vers NQ et vers Gold, niveau à surveiller, vitesse d'impact typique.</p>
+
+    <div class="matrix-wrap">
+      <table>
+        <thead>
+          <tr><th>Driver</th><th>Mécanisme sur NQ</th><th>Mécanisme sur Gold</th><th>Seuil / niveau</th><th>Vitesse</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="drv">Fed Funds / Discours</td>
+            <td class="mech">Hawkish → <b>compression des multiples</b> tech, surtout non-profitables / longue duration.</td>
+            <td class="mech">Hawkish → <b>pression baissière</b> via anticipation de hausse du réel.</td>
+            <td class="lvl">FOMC, discours Warsh, minutes</td>
+            <td><span class="speed speed-fast">Immédiat</span></td>
+          </tr>
+          <tr>
+            <td class="drv">US10Y nominal</td>
+            <td class="mech"><span class="arrow-up">↑</span> yield → <b>rotation hors tech</b>, mega caps sous pression (duration).</td>
+            <td class="mech">Impact indirect — dépend de la part inflation vs croissance dans la hausse.</td>
+            <td class="lvl">4.50% (seuil de rotation NQ)</td>
+            <td><span class="speed speed-fast">Immédiat</span></td>
+          </tr>
+          <tr>
+            <td class="drv">Real Yields (10Y TIPS)</td>
+            <td class="mech">Effet secondaire via le nominal, moins direct que sur Gold.</td>
+            <td class="mech"><span class="arrow-up">↑</span> réel → <b>coût d'opportunité</b> plus élevé → pression vendeuse Gold. Relation la plus fiable du tableau.</td>
+            <td class="lvl">Suivre le spread nominal – breakeven</td>
+            <td><span class="speed speed-slow">Progressif</span></td>
+          </tr>
+          <tr>
+            <td class="drv">DXY</td>
+            <td class="mech">Ambigu : pénalise revenus internationaux des mega caps, mais peut accompagner un flux "US assets" en risk-off modéré.</td>
+            <td class="mech"><span class="arrow-up">↑</span> DXY → <b>Gold plus cher</b> en devises étrangères → pression baissière quasi mécanique.</td>
+            <td class="lvl">Vitesse du mouvement &gt; niveau absolu</td>
+            <td><span class="speed speed-fast">Immédiat</span></td>
+          </tr>
+          <tr>
+            <td class="drv">VIX</td>
+            <td class="mech"><span class="arrow-up">↑</span> VIX → <b>désensibilisation au risque</b>, ventes de beta élevé (NQ en tête).</td>
+            <td class="mech">Conditionnel : safe haven si stress géopolitique/croissance ; corrélation positive cassée si crise de liquidité (tout vend, y compris Gold).</td>
+            <td class="lvl">20 (prudence) / 30 (régime de crise)</td>
+            <td><span class="speed speed-fast">Immédiat</span></td>
+          </tr>
+          <tr>
+            <td class="drv">CPI / PCE</td>
+            <td class="mech">Impact via la réaction Fed attendue — surprise haussière = compression multiples anticipée.</td>
+            <td class="mech">Impact via l'effet sur le réel — surprise haussière avec Fed jugée en retard peut être <b>bullish Gold</b> (érosion de la valeur monnaie).</td>
+            <td class="lvl">Surprise vs consensus, pas la valeur brute</td>
+            <td><span class="speed speed-fast">Immédiat (release)</span></td>
+          </tr>
+          <tr>
+            <td class="drv">Spreads de crédit HY</td>
+            <td class="mech">Écartement rapide = signal avancé de vrai risk-off, plus fiable que VIX seul.</td>
+            <td class="mech">Écartement extrême = signal de stress systémique, peut déclencher ventes forcées sur Gold aussi (liquidité).</td>
+            <td class="lvl">Vitesse d'écartement &gt; niveau</td>
+            <td><span class="speed speed-slow">Progressif</span></td>
+          </tr>
+          <tr>
+            <td class="drv">Pétrole / Géopolitique</td>
+            <td class="mech">Choc haussier = prime d'inflation = risque hawkish différé, négatif pour NQ.</td>
+            <td class="mech">Choc géopolitique = flux <b>safe haven direct</b> vers Gold, souvent avant tout autre mécanisme.</td>
+            <td class="lvl">Gap risk overnight (cessez-le-feu Iran fragile)</td>
+            <td><span class="speed speed-fast">Immédiat (gap)</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <b>Point de vigilance :</b> aucune de ces relations n'est une constante physique — ce sont des <b>corrélations conditionnelles au régime</b>. La même hausse du 10Y peut être digérée sereinement par NQ (si elle reflète une bonne surprise de croissance) ou déclencher une purge (si elle reflète un choc hawkish inattendu). Le driver n'a de valeur que couplé au narratif du moment — c'est pour ça que le briefing macro pré-session sert de filtre, pas de signal.
+    </div>
+  </section>
+
+  <!-- TAB 3 : SCENARIOS -->
+  <section class="panel" id="scenarios">
+    <h2 class="section-title">Régimes combinés</h2>
+    <p class="section-desc">Les drivers n'agissent jamais seuls. Ces combinaisons récurrentes donnent une lecture de régime plus fiable qu'un indicateur isolé.</p>
+
+    <div class="scenarios">
+
+      <div class="scenario">
+        <div class="scenario-head">
+          <span class="scenario-name">Risk-On / Goldilocks</span>
+          <span class="scenario-tag">Croissance stable + inflation contenue</span>
+        </div>
+        <p class="scenario-desc">Croissance résiliente, inflation qui ralentit, Fed jugée capable de faire une pause ou un cut mesuré. Le combo le plus favorable au NQ.</p>
+        <div class="reaction-row">
+          <div class="reaction"><span class="label">NQ</span><span class="val val-up">Haussier fort</span></div>
+          <div class="reaction"><span class="label">Gold</span><span class="val val-flat">Neutre / légèrement haussier</span></div>
+          <div class="reaction"><span class="label">US10Y</span><span class="val val-flat">Stable ou baisse modérée</span></div>
+          <div class="reaction"><span class="label">VIX</span><span class="val val-down">Bas, compressé</span></div>
+          <div class="reaction"><span class="label">DXY</span><span class="val val-flat">Stable</span></div>
+        </div>
+        <div class="scenario-note">Contexte actuel <b>peu probable</b> tant que le pivot hawkish Warsh domine le narratif.</div>
+      </div>
+
+      <div class="scenario">
+        <div class="scenario-head">
+          <span class="scenario-name">Choc Fed Hawkish</span>
+          <span class="scenario-tag">Régime dominant actuel</span>
+        </div>
+        <p class="scenario-desc">Discours ou données forçant le marché à repricer davantage de hausses (ou moins de baisses) que prévu. C'est le régime en place depuis le remplacement de Powell par Warsh.</p>
+        <div class="reaction-row">
+          <div class="reaction"><span class="label">NQ</span><span class="val val-down">Baissier, surtout mega caps</span></div>
+          <div class="reaction"><span class="label">Gold</span><span class="val val-down">Baissier (réel qui monte)</span></div>
+          <div class="reaction"><span class="label">US10Y</span><span class="val val-up">Hausse, vers/au-delà de 4.50%</span></div>
+          <div class="reaction"><span class="label">VIX</span><span class="val val-up">En hausse</span></div>
+          <div class="reaction"><span class="label">DXY</span><span class="val val-up">Hausse</span></div>
+        </div>
+        <div class="scenario-note">C'est le régime où NQ et Gold baissent <b>ensemble</b> — piège classique pour qui s'attend à une couverture Gold automatique.</div>
+      </div>
+
+      <div class="scenario">
+        <div class="scenario-head">
+          <span class="scenario-name">Stagflation</span>
+          <span class="scenario-tag">Inflation qui résiste + croissance qui faiblit</span>
+        </div>
+        <p class="scenario-desc">Le pire combo pour NQ (pas de soutien croissance, pas de baisse de taux) et souvent le meilleur pour l'Or (érosion monétaire sans besoin de taux réels négatifs si la confiance en la Fed s'effrite).</p>
+        <div class="reaction-row">
+          <div class="reaction"><span class="label">NQ</span><span class="val val-down">Baissier, tendanciel</span></div>
+          <div class="reaction"><span class="label">Gold</span><span class="val val-up">Haussier</span></div>
+          <div class="reaction"><span class="label">US10Y</span><span class="val val-flat">Volatil, sans direction claire</span></div>
+          <div class="reaction"><span class="label">VIX</span><span class="val val-up">Élevé et persistant</span></div>
+          <div class="reaction"><span class="label">DXY</span><span class="val val-flat">Dépend de la confiance relative Fed vs BCE/BoJ</span></div>
+        </div>
+        <div class="scenario-note">Le seul régime où NQ et Gold <b>divergent nettement</b> — c'est la situation classique où l'Or "protège" réellement le portefeuille.</div>
+      </div>
+
+      <div class="scenario">
+        <div class="scenario-head">
+          <span class="scenario-name">Flight-to-Safety / Crise géopolitique</span>
+          <span class="scenario-tag">Choc exogène rapide</span>
+        </div>
+        <p class="scenario-desc">Escalade géopolitique soudaine (ex. rupture du cessez-le-feu Iran). Réaction immédiate avant même que les mécanismes taux/Fed ne se mettent à jour.</p>
+        <div class="reaction-row">
+          <div class="reaction"><span class="label">NQ</span><span class="val val-down">Gap baissier, souvent en session Asia</span></div>
+          <div class="reaction"><span class="label">Gold</span><span class="val val-up">Spike haussier immédiat</span></div>
+          <div class="reaction"><span class="label">US10Y</span><span class="val val-down">Baisse (flight-to-quality obligataire)</span></div>
+          <div class="reaction"><span class="label">VIX</span><span class="val val-up">Spike</span></div>
+          <div class="reaction"><span class="label">Pétrole</span><span class="val val-up">Spike si origine Moyen-Orient</span></div>
+        </div>
+        <div class="scenario-note">Risque de <b>gap overnight</b> sur session Asia — c'est le scénario qui justifie une vigilance particulière compte tenu de la fragilité actuelle du cessez-le-feu.</div>
+      </div>
+
+      <div class="scenario">
+        <div class="scenario-head">
+          <span class="scenario-name">Dollar Squeeze</span>
+          <span class="scenario-tag">Choc de liquidité USD</span>
+        </div>
+        <p class="scenario-desc">Demande soudaine de dollars (deleveraging global, stress de financement). Peut faire chuter Gold et NQ ensemble malgré des narratifs différents — le mécanisme est la liquidité, pas le fondamental.</p>
+        <div class="reaction-row">
+          <div class="reaction"><span class="label">NQ</span><span class="val val-down">Baissier, ventes forcées</span></div>
+          <div class="reaction"><span class="label">Gold</span><span class="val val-down">Baissier malgré le contexte de stress (paradoxe liquidité)</span></div>
+          <div class="reaction"><span class="label">DXY</span><span class="val val-up">Spike violent</span></div>
+          <div class="reaction"><span class="label">VIX</span><span class="val val-up">Spike</span></div>
+        </div>
+        <div class="scenario-note">Régime rare mais destructeur pour les hypothèses de corrélation classiques — reconnaissable par la <b>vitesse extrême</b> du DXY plus que par son niveau.</div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- TAB 4 : CORRELATION -->
+  <section class="panel" id="corr">
+    <h2 class="section-title">Corrélation NQ / Gold — pas une constante</h2>
+    <p class="section-desc">L'erreur la plus commune : traiter Gold comme une couverture automatique de NQ. La relation change de signe selon le régime. Ce que génère chaque colonne ci-dessous, c'est le mécanisme qui domine — pas un fait permanent.</p>
+
+    <div class="corr-cols">
+      <div class="corr-block">
+        <h3><span class="dot dot-bear"></span>Corrélation négative (régime "classique")</h3>
+        <ul>
+          <li><b>Risk-on / risk-off standard :</b> l'appétit au risque fait monter NQ et l'aversion au risque fait monter Gold — le manuel de base, valable la majorité du temps hors régime extrême.</li>
+          <li><b>Choc géopolitique isolé :</b> Gold spike en safe haven pendant que NQ gap down, sans stress de liquidité généralisé.</li>
+          <li><b>Détente monétaire progressive et attendue :</b> baisse de taux anticipée qui soutient NQ (multiples) tout en pesant sur le réel donc soutenant aussi Gold — ici la corrélation devient positive dans le sens haussier, à l'inverse du "classique" baissier.</li>
+        </ul>
+      </div>
+      <div class="corr-block">
+        <h3><span class="dot dot-bull"></span>Corrélation positive (régime "stress systémique")</h3>
+        <ul>
+          <li><b>Choc Fed hawkish :</b> hausse du réel + compression des multiples frappent les deux actifs simultanément — c'est le régime actuel dominant.</li>
+          <li><b>Dollar squeeze / crise de liquidité :</b> ventes forcées cross-asset pour honorer des appels de marge, Gold n'est pas épargné malgré son statut de valeur refuge.</li>
+          <li><b>Narratif de débasement monétaire :</b> quand le marché achète Gold ET les actions US comme couverture contre la dévaluation monétaire plutôt que comme paires opposées — dynamique observée sur certaines phases post-2024.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout">
+      <b>Correction directe :</b> si l'intuition de départ est "Gold monte quand NQ baisse, point", c'est une simplification qui va te coûter cher un jour de choc hawkish ou de dollar squeeze — les deux régimes les plus probables dans le contexte actuel (Warsh + 10Y proche de 4.50%). Le bon réflexe : regarder le <b>real yield</b> et le <b>DXY</b> ensemble avant de conclure sur la direction de Gold, jamais seulement "qu'est-ce que fait NQ".
+    </div>
+  </section>
+
+  <!-- TAB 5 : CHECKLIST -->
+  <section class="panel" id="checklist">
+    <h2 class="section-title">Checklist macro pré-session</h2>
+    <p class="section-desc">À exécuter avant la cascade technique (Weekly VP → Asia VP → ORB), pas à la place.</p>
+
+    <div class="checklist">
+      <div class="check-item">
+        <div class="check-num">01</div>
+        <div class="check-body"><b>Mouvement overnight US10Y</b><span>Écart depuis la clôture US précédente. Rapprochement ou franchissement du seuil 4.50% ?</span></div>
+      </div>
+      <div class="check-item">
+        <div class="check-num">02</div>
+        <div class="check-body"><b>DXY — niveau et vitesse</b><span>Un DXY qui bouge vite en overnight signale un régime plus disruptif qu'un niveau élevé mais stable.</span></div>
+      </div>
+      <div class="check-item">
+        <div class="check-num">03</div>
+        <div class="check-body"><b>Calendrier Fed du jour</b><span>Discours programmés, minutes, données CPI/PCE/NFP. Une release majeure pendant la session = réduire la taille par défaut.</span></div>
+      </div>
+      <div class="check-item">
+        <div class="check-num">04</div>
+        <div class="check-body"><b>VIX — niveau et terme</b><span>VIX spot vs VIX à 1 mois. Une structure inversée (contango cassé) est un signal de stress plus fiable que le niveau spot seul.</span></div>
+      </div>
+      <div class="check-item">
+        <div class="check-num">05</div>
+        <div class="check-body"><b>Actualité géopolitique overnight</b><span>Cessez-le-feu Iran : tout développement pendant la nuit CST peut créer un gap sur l'ouverture Asia.</span></div>
+      </div>
+      <div class="check-item">
+        <div class="check-num">06</div>
+        <div class="check-body"><b>Spreads de crédit HY</b><span>Écartement notable = signal avancé de risk-off, à croiser avec le VIX avant de conclure sur le régime du jour.</span></div>
+      </div>
+      <div class="check-item">
+        <div class="check-num">07</div>
+        <div class="check-body"><b>Identifier le régime dominant</b><span>Classer la session dans un des 5 régimes combinés (onglet précédent) avant d'assigner une probabilité Scenario A/B/C.</span></div>
+      </div>
+    </div>
+
+    <div class="callout">
+      Cette grille fixe le <b>biais de régime</b>, pas le trigger. L'entrée reste conditionnée aux 4 déclencheurs footprint (absorption, delta reversal, imbalances empilés, exhaustion) — le macro ne remplace jamais la confirmation orderflow.
+    </div>
+  </section>
+
+  <!-- TAB 6 : TRADINGVIEW CHARTS -->
+  <section class="panel" id="charts">
+    <h2 class="section-title">Charts live — TradingView</h2>
+    <p class="section-desc">Vue croisée normalisée en haut (biais de régime), charts NQ &amp; Gold en 15min (cadence ORB) au milieu, drivers macro secondaires en bas. Fuseau réglé sur Asia/Shanghai (CST).</p>
+
+    <div class="tv-block">
+      <div class="tv-block-head"><h3>Vue croisée — NQ / Gold / US10Y / DXY / VIX (performance normalisée)</h3><span>Corrélation visuelle</span></div>
+      <div class="tradingview-widget-container">
+        <div class="tradingview-widget-container__widget"></div>
+        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-symbol-overview.js" async>
+        {
+        "symbols": [
+          ["NQ1! Nasdaq|CME_MINI:NQ1!|1D"],
+          ["Gold|COMEX:GC1!|1D"],
+          ["US10Y|TVC:US10Y|1D"],
+          ["DXY|TVC:DXY|1D"],
+          ["VIX|TVC:VIX|1D"]
+        ],
+        "chartOnly": false,
+        "width": "100%",
+        "height": "420",
+        "locale": "fr",
+        "colorTheme": "dark",
+        "autosize": true,
+        "showVolume": false,
+        "showMA": false,
+        "hideDateRanges": false,
+        "hideMarketStatus": false,
+        "hideSymbolLogo": false,
+        "scalePosition": "no",
+        "scaleMode": "Normal",
+        "fontFamily": "JetBrains Mono, monospace",
+        "fontSize": "10",
+        "noTimeScale": false,
+        "valuesTracking": "1",
+        "changeMode": "percent",
+        "chartType": "area",
+        "maLineColor": "#26D07C",
+        "maLineWidth": 1,
+        "maLength": 9,
+        "headerFontSize": "medium",
+        "lineWidth": 2,
+        "lineType": 0,
+        "dateRanges": ["1d|1","1m|30","3m|60","12m|1D","60m|1W","all|1M"]
+        }
+        </script>
+      </div>
+    </div>
+
+    <div class="tv-block">
+      <div class="tv-block-head"><h3>NQ1! — Nasdaq E-mini (CME)</h3><span>15 min · cadence ORB</span></div>
+      <div class="tradingview-widget-container" style="height:450px;">
+        <div class="tradingview-widget-container__widget" style="height:calc(100% - 32px);width:100%;"></div>
+        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
+        {
+        "autosize": true,
+        "symbol": "CME_MINI:NQ1!",
+        "interval": "15",
+        "timezone": "Asia/Shanghai",
+        "theme": "dark",
+        "style": "1",
+        "locale": "fr",
+        "backgroundColor": "#12151A",
+        "gridColor": "rgba(35,40,48,0.5)",
+        "hide_top_toolbar": false,
+        "allow_symbol_change": true,
+        "save_image": false,
+        "calendar": false,
+        "support_host": "https://www.tradingview.com"
+        }
+        </script>
+      </div>
+    </div>
+
+    <div class="tv-block">
+      <div class="tv-block-head"><h3>GC1! — Gold Futures (COMEX)</h3><span>15 min · cadence ORB</span></div>
+      <div class="tradingview-widget-container" style="height:450px;">
+        <div class="tradingview-widget-container__widget" style="height:calc(100% - 32px);width:100%;"></div>
+        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
+        {
+        "autosize": true,
+        "symbol": "COMEX:GC1!",
+        "interval": "15",
+        "timezone": "Asia/Shanghai",
+        "theme": "dark",
+        "style": "1",
+        "locale": "fr",
+        "backgroundColor": "#12151A",
+        "gridColor": "rgba(35,40,48,0.5)",
+        "hide_top_toolbar": false,
+        "allow_symbol_change": true,
+        "save_image": false,
+        "calendar": false,
+        "support_host": "https://www.tradingview.com"
+        }
+        </script>
+      </div>
+    </div>
+
+    <div class="tv-block-head"><h3>Drivers macro secondaires</h3><span>Mini charts · 1J</span></div>
+    <div class="tv-grid-3" style="margin-top:10px;">
+      <div class="tv-block">
+        <div class="tradingview-widget-container">
+          <div class="tradingview-widget-container__widget"></div>
+          <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js" async>
+          {
+          "symbol": "TVC:US10Y",
+          "width": "100%",
+          "height": "220",
+          "locale": "fr",
+          "dateRange": "3M",
+          "colorTheme": "dark",
+          "isTransparent": true,
+          "autosize": true,
+          "largeChartUrl": ""
+          }
+          </script>
+        </div>
+      </div>
+      <div class="tv-block">
+        <div class="tradingview-widget-container">
+          <div class="tradingview-widget-container__widget"></div>
+          <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js" async>
+          {
+          "symbol": "TVC:DXY",
+          "width": "100%",
+          "height": "220",
+          "locale": "fr",
+          "dateRange": "3M",
+          "colorTheme": "dark",
+          "isTransparent": true,
+          "autosize": true,
+          "largeChartUrl": ""
+          }
+          </script>
+        </div>
+      </div>
+      <div class="tv-block">
+        <div class="tradingview-widget-container">
+          <div class="tradingview-widget-container__widget"></div>
+          <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js" async>
+          {
+          "symbol": "TVC:VIX",
+          "width": "100%",
+          "height": "220",
+          "locale": "fr",
+          "dateRange": "3M",
+          "colorTheme": "dark",
+          "isTransparent": true,
+          "autosize": true,
+          "largeChartUrl": ""
+          }
+          </script>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout">
+      <b>Limite technique :</b> ces widgets chargent le script <code>s3.tradingview.com</code> à l'exécution. Si tu embed cette page dans un bloc Notion via une URL hébergée, ça fonctionne normalement. Si Notion bloque le contenu tiers dans certains contextes (mobile, certains navigateurs avec bloqueurs de scripts), les charts n'apparaîtront pas — dans ce cas la grille macro (onglets précédents) reste utilisable sans dépendance externe.
+    </div>
+  </section>
+
+  <footer>
+    <span>Macro Grid — NQ / MNQ &amp; GC / MGC</span>
+    <span>Référentiel statique — à mettre à jour manuellement selon l'évolution du régime Fed</span>
+  </footer>
+
+</div>
+
+<script>
+  const buttons = document.querySelectorAll('nav#tabs button');
+  const panels = document.querySelectorAll('section.panel');
+  buttons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      buttons.forEach(b => b.classList.remove('active'));
+      panels.forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.tab).classList.add('active');
+    });
+  });
+</script>
+</body>
+</html>
